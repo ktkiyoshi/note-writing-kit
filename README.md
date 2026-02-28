@@ -82,6 +82,11 @@ python -m article_corpus --start 2026-01-01 --end 2026-03-31 --types 育児 --ou
 python -m article_corpus --start 2026-01-01 --end 2026-03-31 --types 育児 --out ./out_articles --skip-existing
 ```
 
+index.jsonl をこの実行分だけで再生成する場合:
+```bash
+python -m article_corpus --start 2026-01-01 --end 2026-03-31 --types 育児 --out ./out_articles --rebuild-index
+```
+
 ### Output
 ```text
 out_articles/

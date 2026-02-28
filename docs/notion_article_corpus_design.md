@@ -95,6 +95,8 @@
   - `python -m article_corpus --types 育児 --out ./out_articles`
 - 既存ファイルスキップ：
   - `python -m article_corpus --start ... --end ... --out ./out_articles --skip-existing`
+- index.jsonl 再生成：
+  - `python -m article_corpus --start ... --end ... --out ./out_articles --rebuild-index`
 
 ### 7.2 引数
 - `--start` (optional) YYYY-MM-DD
@@ -102,6 +104,7 @@
 - `--types` (optional) `,`区切り複数
 - `--out` (required) 出力先
 - `--skip-existing` (optional) 既存mdがあれば処理スキップ
+- `--rebuild-index` (optional) index.jsonl をこの実行分だけで再生成
 
 ## 8. エラーハンドリング
 - 429/5xx：指数バックオフで数回リトライ

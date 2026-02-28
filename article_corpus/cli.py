@@ -110,6 +110,11 @@ def main() -> None:
         action="store_true",
         help="Skip fetching/writing when the target file already exists",
     )
+    parser.add_argument(
+        "--rebuild-index",
+        action="store_true",
+        help="Rebuild index.jsonl from this run only (overwrite existing index)",
+    )
     args = parser.parse_args()
 
     config = load_config()
@@ -157,7 +162,7 @@ def main() -> None:
         write_article_file(out_dir, filename, content)
         records.append(_build_index_record(filename, article))
 
-    index_path = write_index(out_dir, records)
+    index_path = write_index(out_dir, records, rebuild=args.rebuild_index)
     print(f"Wrote {len(records)} articles")
     print(f"Index: {index_path}")
 
