@@ -87,7 +87,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Notion diary summary tool")
     parser.add_argument("--start", required=True, help="Start date YYYY-MM-DD")
     parser.add_argument("--end", required=True, help="End date YYYY-MM-DD")
-    parser.add_argument("--out", default="./docs", help="Output directory")
+    parser.add_argument("--out", default="./out_diaries", help="Output directory")
     parser.add_argument(
         "--summarizer", default="manual", choices=["manual", "openai"], help="Summarizer backend"
     )

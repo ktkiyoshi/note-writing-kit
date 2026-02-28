@@ -1,0 +1,1 @@
+"""Notion article corpus extractor."""

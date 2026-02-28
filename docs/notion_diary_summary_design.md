@@ -112,8 +112,8 @@
   - `NOTION_DATABASE_ID`
   - `SUMMARY_API_KEY`（任意）
 - CLI例:
-  - `python -m diary_summary --start 2026-01-01 --end 2026-01-31 --out ./docs`
-  - `python -m diary_summary --start 2026-01-01 --end 2026-01-31 --out ./docs --tags 仕事,旅行`
+  - `python -m diary_summary --start 2026-01-01 --end 2026-01-31 --out ./out_diaries`
+  - `python -m diary_summary --start 2026-01-01 --end 2026-01-31 --out ./out_diaries --tags 仕事,旅行`
 
 ## 10. テスト方針（最小）
 - ブロック変換のユニットテスト

@@ -10,4 +10,3 @@ def test_empty_output_structure():
     assert "## Overall" in content
     assert "## By Tag" in content
     assert "## Daily Notes (compressed)" in content
-

@@ -1,12 +1,10 @@
-# Notion Diary Summary
+# notion-toolbox
 
-Notionデータベースの日記を期間指定で抽出し、Markdownで要約を保存するローカルCLIツールです。
+Notionのデータベースを対象にしたローカルCLIツール集です。現在は2つの機能を提供します。
 
-## Features
-- 日付範囲でNotionのページを抽出
-- ブロックをMarkdown互換テキストへ変換（画像/埋め込みは無視）
-- 日別/全体/Tag別の要約（差し替え可能）
-- Markdownファイルとしてローカル保存
+## Tools
+- `diary_summary`: 日記DBを期間指定で抽出し、要約Markdownを生成
+- `article_corpus`: note記事DBから本文を抽出し、記事コーパスを生成
 
 ## Requirements
 - Python 3.x
@@ -24,22 +22,27 @@ pip install requests
 ```env
 NOTION_TOKEN=secret_xxx
 NOTION_DATABASE_ID=xxxx
+NOTION_DATABASE_ID_ARTICLES=yyyy
 # 任意
 SUMMARY_API_KEY=yyyy
 ```
 
-## Usage
+## diary_summary
+Notionの日記DBから期間指定で抽出し、Markdownで要約を保存します。
+
+### Usage
 ```bash
-python -m diary_summary --start 2026-01-01 --end 2026-01-31 --out ./docs
+python -m diary_summary --start 2026-01-01 --end 2026-01-31 --out ./out_diaries
 ```
+`--out` を省略した場合は `./out_diaries` が既定です。
 
 Tag指定（OR検索）:
 ```bash
-python -m diary_summary --start 2026-01-01 --end 2026-01-31 --out ./docs --tags 仕事,旅行
+python -m diary_summary --start 2026-01-01 --end 2026-01-31 --out ./out_diaries --tags 仕事,旅行
 ```
 
 ### Output
-`docs/summary_YYYY-MM-DD_to_YYYY-MM-DD.md`
+`out_diaries/summary_YYYY-MM-DD_to_YYYY-MM-DD.md`（既定）
 
 ```md
 # Diary Summary (YYYY-MM-DD to YYYY-MM-DD)
@@ -56,15 +59,38 @@ python -m diary_summary --start 2026-01-01 --end 2026-01-31 --out ./docs --tags 
 - Body:
 ```
 
-## Summarizer
-`diary_summary/summarizer.py` の `Summarizer` インターフェースを実装して差し替えできます。
+### Summarizer
+`diary_summary/summarizer.py` の `Summarizer` を実装して差し替え可能です。
 
-### OpenAI
+OpenAIを使う場合:
 ```bash
-python -m diary_summary --start 2026-01-01 --end 2026-01-31 --out ./docs --summarizer openai
+python -m diary_summary --start 2026-01-01 --end 2026-01-31 --out ./out_diaries --summarizer openai
+```
+`SUMMARY_API_KEY` が必要です。
+
+## article_corpus
+Notionのnote記事DBから本文をMarkdownで抽出し、1記事=1ファイルで保存します。
+
+### Usage
+```bash
+python -m article_corpus --start 2026-01-01 --end 2026-03-31 --types 育児 --out ./out_articles
+```
+`--out` を省略した場合は `./out_articles` が既定です。
+
+既存ファイルをスキップ:
+```bash
+python -m article_corpus --start 2026-01-01 --end 2026-03-31 --types 育児 --out ./out_articles --skip-existing
 ```
 
-`SUMMARY_API_KEY` が必要です。
+### Output
+```text
+out_articles/
+  articles/
+    YYYY-MM-DD_<slugified_title>.md
+  index.jsonl
+```
+
+記事ファイルの先頭にYAMLメタデータが付きます。
 
 ## Notes
 - Titleが空の場合は `(no title)`

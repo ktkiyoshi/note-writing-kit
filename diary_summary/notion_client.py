@@ -35,14 +35,17 @@ class NotionClient:
             )
         payload = {"filter": {"and": filters}, "sorts": [{"property": "Date", "direction": "ascending"}]}
         results: list[dict[str, Any]] = []
+        cursor: str | None = None
         while True:
-            response = self._session.post(url, json=payload, timeout=30)
-            response.raise_for_status()
+            request_payload = dict(payload)
+            if cursor:
+                request_payload["start_cursor"] = cursor
+            response = self._request("post", url, json=request_payload)
             data = response.json()
             results.extend(data.get("results", []))
             if not data.get("has_more"):
                 break
-            payload["start_cursor"] = data.get("next_cursor")
+            cursor = data.get("next_cursor")
             time.sleep(0.2)
         return results
 
@@ -51,8 +54,7 @@ class NotionClient:
         results: list[dict[str, Any]] = []
         params: dict[str, str] = {}
         while True:
-            response = self._session.get(url, params=params, timeout=30)
-            response.raise_for_status()
+            response = self._request("get", url, params=params)
             data = response.json()
             results.extend(data.get("results", []))
             if not data.get("has_more"):
@@ -60,3 +62,20 @@ class NotionClient:
             params["start_cursor"] = data.get("next_cursor")
             time.sleep(0.2)
         return results
+
+    def _request(self, method: str, url: str, **kwargs: Any) -> requests.Response:
+        max_attempts = 5
+        backoff = 0.5
+        for attempt in range(1, max_attempts + 1):
+            response = self._session.request(method, url, timeout=60, **kwargs)
+            if response.status_code < 400:
+                return response
+            if response.status_code == 429 or response.status_code >= 500:
+                retry_after = response.headers.get("Retry-After")
+                sleep_seconds = float(retry_after) if retry_after else backoff
+                time.sleep(sleep_seconds)
+                backoff = min(backoff * 2, 8.0)
+                continue
+            response.raise_for_status()
+        response.raise_for_status()
+        return response

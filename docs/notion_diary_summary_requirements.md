@@ -79,12 +79,15 @@ Notion AIを使用せず、**Notionデータベースに蓄積された日記デ
 - ローカルファイル
 - Markdown（`.md`）
 
-### 5.2 ファイル名
+### 5.2 出力ディレクトリ
+- 既定: `out_diaries/`
+
+### 5.3 ファイル名
 ```
 summary_YYYY-MM-DD_to_YYYY-MM-DD.md
 ```
 
-### 5.3 Markdown 構造（固定）
+### 5.4 Markdown 構造（固定）
 ```md
 # Diary Summary (YYYY-MM-DD to YYYY-MM-DD)
 
