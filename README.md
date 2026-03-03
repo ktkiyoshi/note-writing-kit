@@ -2,6 +2,8 @@
 
 Notionのデータベースを対象にしたローカルCLIツール集です。現在は3つの機能を提供します。
 
+文章化された最終ガイド／テンプレは ChatGPT で作成・更新する方針です（OpenAI APIキー不要）。
+
 ## Tools
 - `diary_summary`: 日記DBを期間指定で抽出し、要約Markdownを生成
 - `article_corpus`: note記事DBから本文を抽出し、記事コーパスを生成
@@ -113,6 +115,93 @@ python -m style_blueprint --in ./out_articles/articles --out ./out_articles/styl
 
 `--write-back` を付けるとYAMLに `tone` と `article_kind` を追記します。
 
+
+## Workflow: Style guide & blueprints update (Phase 2) (APIキーなし / ChatGPTを編集者として使う)
+
+このリポジトリの `article_corpus` と `style_blueprint` は **材料（コーパスと分析レポート）を作る**ところまで担当し、
+最終版のガイド文章（`style_guide_final.md` / `blueprints_final.md` / `do_dont_final.md`）は **ChatGPT（Project内）で作成・更新**します。
+OpenAI APIキーは不要です。
+
+### 初回（v1確定）
+1) Notionに記事を揃える（1ページ=1記事、本文はページ本文、`publish_date/types/url` を入力）
+
+2) 記事コーパス生成（phase1）
+```bash
+python -m article_corpus --start 2026-01-01 --end 2026-12-31 --types 育児 --out ./out_articles
+```
+
+3) 材料生成（phase2）
+```bash
+python -m style_blueprint --in ./out_articles/articles --out ./out_articles/style
+```
+
+4) ChatGPTへ渡すために全記事を結合（任意だが推奨）
+```bash
+for f in ./out_articles/articles/*.md; do
+  echo -e "\n\n<!-- ARTICLE_FILE: $(basename "$f") -->\n"
+  cat "$f"
+done > all_articles.md
+```
+
+5) ChatGPT（Project内）に以下を **情報源（Files）** として追加する
+- `all_articles.md`
+- `out_articles/style/article_report.csv`
+- `out_articles/style/style_profile.json`
+
+6) ChatGPTで最終版を作成（下の「ChatGPTプロンプト例（初回）」を参照）
+- 出力された `style_guide_final.md` / `blueprints_final.md` / `do_dont_final.md` をProjectの情報源に追加（以後の更新で差し替え）
+
+### 更新時（新記事追加ごと）
+1) note投稿 → Notionの記事DBへ全文保存（手動）
+
+2) 記事コーパス更新（既存スキップ推奨）
+```bash
+python -m article_corpus --start 2026-01-01 --end 2026-12-31 --types 育児 --out ./out_articles --skip-existing
+```
+
+3) 材料を再生成
+```bash
+python -m style_blueprint --in ./out_articles/articles --out ./out_articles/style
+```
+
+4) ChatGPT Projectの情報源を最新版に差し替え
+- `article_report.csv`
+- `style_profile.json`
+- （必要なら）`all_articles.md`
+
+5) ChatGPTで final 3ファイルを差分更新（下の「ChatGPTプロンプト例（更新時）」参照）
+
+6) 更新後の `style_guide_final.md` / `blueprints_final.md` / `do_dont_final.md` をProjectの情報源で最新版に差し替え
+
+---
+
+### ChatGPTプロンプト例（Project内のチャットに貼り付け）
+
+### 初回（v1作成）
+```text
+Projectの情報源にある最新の
+- article_report.csv
+- style_profile.json
+- all_articles.md
+を前提に、今後の記事作成のための最終成果物を作ってください。
+
+方針：
+- 地の文は必ず「です・ます」の丁寧口調で統一します（だ・であるは使いません）。
+- 会話のセリフ（「」内）は口語のままでOKです。
+
+依頼：
+1) style_guide_final.md を作ってください（あなた専用の文体・構成ガイド）。
+2) blueprints_final.md を作ってください（イベント型／定期振り返り型の2種類）。
+3) 任意で do_dont_final.md を作ってください（混在防止、ノイズ除外、運用メモ）。
+
+出力は、それぞれ「そのままファイル保存できるMarkdown全文」でください。
+```
+
+- 初回（v1作成）は README に記載のプロンプトを使用
+- 更新時は `docs/chatgpt/ガイド更新用指示プロンプト.md` を使用
+  - 変更点サマリ（diff要約）として `change_summary.md` を生成する
+
+
 ## Notes
 - Titleが空の場合は `(no title)`
 - Tagが未設定の場合は空配列
@@ -125,7 +214,7 @@ Phase 4 は「指定期間の日記」から note 用の記事ドラフト（骨
 **OpenAI API は使いません（APIキー不要）**。Project の情報源（Files）にある最終版ガイドを前提に、ChatGPT でドラフト生成します。
 
 ### 前提（Projectの情報源 / Files）
-Phase 2 の成果として、Project の情報源に以下が入っている前提です。
+Project の情報源に以下が入っている前提です（詳細は Phase 2 を参照）。
 
 - `style_guide_final.md`
 - `blueprints_final.md`
@@ -149,30 +238,16 @@ python -m diary_summary --start 2026-01-01 --end 2026-01-31 --out ./out_diaries
 
 #### ChatGPTプロンプト例（フェーズ4：初回/通常）
 ```text
-目的：添付の日記（指定期間）をもとに、note用の記事ドラフトを作ってください。
-前提：Projectの情報源にある
-- style_guide_final.md
-- blueprints_final.md
-- do_dont_final.md
-を必ず守ってください。
+目的：添付の日記（指定期間）からnote記事ドラフト（Markdown）を作成してください。
 
-方針：
-- 地の文は必ず「です・ます」で統一。
-- 過去記事の文章をコピーせず、出来事は日記から、構成と書き方はBlueprintから。
-- 説明しすぎず、セリフや具体描写で読ませる。
+必須遵守：Project情報源の style_guide_final.md / blueprints_final.md / do_dont_final.md
 
-依頼：
-1) まず、この期間が「イベント型」か「定期振り返り型」かを判断し、採用したBlueprint名を1行で宣言してください。
-2) つづいて、note記事のドラフト本文を作ってください。
-   - 冒頭：今回のテーマ（または主題）を提示
-   - 目次（必要なら）
-   - 本文：章立てで展開
-   - 結び：余韻のある締め
-3) 最後に「このドラフトに入れた出来事の出典（日記のどの部分か）」を箇条書きで簡単にメモしてください（公開しない前提の制作メモ）。
+要件：
+1) この期間がイベント型(A)か定期振り返り(B/B2)か判断し、「採用Blueprint：A/B/B2（理由一言）」を1行で宣言。
+2) Blueprintに従って本文をMarkdownで生成（冒頭に対象期間＋テーマ、必要なら目次、章立て、余韻のある締め）。
+3) 本文の後ろに区切って「制作メモ（非公開）」として出典（日付＋キーワード/タグ）を箇条書きで付ける。
 
-出力：
-- 「記事本文（Markdown）」を完成形でください。
-- 制作メモは本文の後ろに区切って付けてください。
+出力：記事本文（Markdown）＋制作メモのみ。余計な解説は不要。
 ```
 
 ---
@@ -190,7 +265,6 @@ python -m diary_summary --start YYYY-MM-DD --end YYYY-MM-DD --out ./out_diaries
 4) 必要に応じて、同じチャットで追記・修正依頼（手動）
 - 例：「この段落を短く」「見出しを増やす」「エピソード順を入れ替える」など
 
----
 
 ## (Deferred) Phase 3: Retrieval / RAG (後回し)
 
