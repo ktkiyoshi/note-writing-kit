@@ -30,7 +30,7 @@ NOTION_DATABASE_ID_ARTICLES=yyyy
 SUMMARY_API_KEY=yyyy
 ```
 
-## diary_summary
+## diary_summary (for Phase 4)
 Notionの日記DBから期間指定で抽出し、Markdownで要約を保存します。
 
 ### Usage
@@ -71,7 +71,7 @@ python -m diary_summary --start 2026-01-01 --end 2026-01-31 --out ./out_diaries 
 ```
 `SUMMARY_API_KEY` が必要です。
 
-## article_corpus
+## article_corpus (for Phase 1)
 Notionのnote記事DBから本文をMarkdownで抽出し、1記事=1ファイルで保存します。
 
 ### Usage
@@ -100,7 +100,7 @@ out_articles/
 
 記事ファイルの先頭にYAMLメタデータが付きます。
 
-## style_blueprint (phase2)
+## style_blueprint (for Phase 2)
 記事コーパスを解析して、`article_report` と `style_profile` を生成します。
 
 ### Usage
@@ -108,7 +108,8 @@ out_articles/
 python -m style_blueprint --in ./out_articles/articles --out ./out_articles/style
 ```
 
-主な出力:
+### Output
+
 - `article_report.csv`
 - `article_report.jsonl`
 - `style_profile.json`
@@ -116,68 +117,38 @@ python -m style_blueprint --in ./out_articles/articles --out ./out_articles/styl
 `--write-back` を付けるとYAMLに `tone` と `article_kind` を追記します。
 
 
-## Workflow: Style guide & blueprints update (Phase 2) (APIキーなし / ChatGPTを編集者として使う)
+# Workflow
 
-このリポジトリの `article_corpus` と `style_blueprint` は **材料（コーパスと分析レポート）を作る**ところまで担当し、
-最終版のガイド文章（`style_guide_final.md` / `blueprints_final.md` / `do_dont_final.md`）は **ChatGPT（Project内）で作成・更新**します。
-OpenAI APIキーは不要です。
+## Phase 1: Article corpus generation (Notion -> local)
+noteに投稿済みの記事がNotionの記事DBに揃っている前提で、Notionの記事DBから記事コーパスを生成します。
 
-### 初回（v1確定）
-1) Notionに記事を揃える（1ページ=1記事、本文はページ本文、`publish_date/types/url` を入力）
-
-2) 記事コーパス生成（phase1）
 ```bash
-python -m article_corpus --start 2026-01-01 --end 2026-12-31 --types 育児 --out ./out_articles
+python -m article_corpus --start YYYY-MM-DD --end YYYY-MM-DD --types 育児 --out ./out_articles
 ```
 
-3) 材料生成（phase2）
+既存ファイルをスキップする場合:
+```bash
+python -m article_corpus --start YYYY-MM-DD --end YYYY-MM-DD --types 育児 --out ./out_articles --skip-existing
+```
+
+## Phase 2: Style guide & blueprints update (材料生成)
+Phase 1 の記事コーパスが揃っている前提で、解析レポートと集計（材料）を生成します。
+
 ```bash
 python -m style_blueprint --in ./out_articles/articles --out ./out_articles/style
 ```
 
-4) ChatGPTへ渡すために全記事を結合（任意だが推奨）
-```bash
-for f in ./out_articles/articles/*.md; do
-  echo -e "\n\n<!-- ARTICLE_FILE: $(basename "$f") -->\n"
-  cat "$f"
-done > all_articles.md
-```
-
-5) ChatGPT（Project内）に以下を **情報源（Files）** として追加する
-- `all_articles.md`
+出力（材料）:
 - `out_articles/style/article_report.csv`
+- `out_articles/style/article_report.jsonl`
 - `out_articles/style/style_profile.json`
 
-6) ChatGPTで最終版を作成（下の「ChatGPTプロンプト例（初回）」を参照）
-- 出力された `style_guide_final.md` / `blueprints_final.md` / `do_dont_final.md` をProjectの情報源に追加（以後の更新で差し替え）
+次に、これらの材料を Project の情報源（Files）に追加し、ChatGPT に最終版の
+`style_guide_final.md` / `blueprints_final.md` / `do_dont_final.md` を生成・更新してもらいます。
 
-### 更新時（新記事追加ごと）
-1) note投稿 → Notionの記事DBへ全文保存（手動）
+### ChatGPTプロンプト例
 
-2) 記事コーパス更新（既存スキップ推奨）
-```bash
-python -m article_corpus --start 2026-01-01 --end 2026-12-31 --types 育児 --out ./out_articles --skip-existing
-```
-
-3) 材料を再生成
-```bash
-python -m style_blueprint --in ./out_articles/articles --out ./out_articles/style
-```
-
-4) ChatGPT Projectの情報源を最新版に差し替え
-- `article_report.csv`
-- `style_profile.json`
-- （必要なら）`all_articles.md`
-
-5) ChatGPTで final 3ファイルを差分更新（下の「ChatGPTプロンプト例（更新時）」参照）
-
-6) 更新後の `style_guide_final.md` / `blueprints_final.md` / `do_dont_final.md` をProjectの情報源で最新版に差し替え
-
----
-
-### ChatGPTプロンプト例（Project内のチャットに貼り付け）
-
-### 初回（v1作成）
+#### 初回（v1作成）
 ```text
 Projectの情報源にある最新の
 - article_report.csv
@@ -197,36 +168,19 @@ Projectの情報源にある最新の
 出力は、それぞれ「そのままファイル保存できるMarkdown全文」でください。
 ```
 
-- 初回（v1作成）は README に記載のプロンプトを使用
-- 更新時は `docs/chatgpt/ガイド更新用指示プロンプト.md` を使用
-  - 変更点サマリ（diff要約）として `change_summary.md` を生成する
+#### 更新時（差分更新）
+- [docs/chatgpt/ガイド更新用指示プロンプト.md](docs/chatgpt/ガイド更新用指示プロンプト.md) を使用
+- 変更点サマリ（diff要約）として `change_summary.md` を生成
 
+## Phase 3: Retrieval / RAG (Deferred)
+Phase 2 の成果物が揃っている前提です。現在は後回しです。
 
-## Notes
-- Titleが空の場合は `(no title)`
-- Tagが未設定の場合は空配列
-- Notion APIのレート制限を考慮し、簡易的なスリープを挿入
+- 参照（過去記事）は基本「手動」：必要なら `all_articles.md` をChatGPTに添付
+- 本格的な自動検索（RAG）は、必要性が出たタイミングで導入
 
+## Phase 4: Diary -> note draft (ChatGPT)
+Phase 2 の最終版ガイドが揃っている前提で、日記から記事ドラフトを作成します。
 
-## Workflow: Diary -> note draft (Phase 4) (APIキーなし / ChatGPTで記事ドラフト生成)
-
-Phase 4 は「指定期間の日記」から note 用の記事ドラフト（骨格〜本文）を作る工程です。  
-**OpenAI API は使いません（APIキー不要）**。Project の情報源（Files）にある最終版ガイドを前提に、ChatGPT でドラフト生成します。
-
-### 前提（Projectの情報源 / Files）
-Project の情報源に以下が入っている前提です（詳細は Phase 2 を参照）。
-
-- `style_guide_final.md`
-- `blueprints_final.md`
-- `do_dont_final.md`
-
-（任意）
-- `all_articles.md`（過去記事参照を強めたい場合）
-- `article_report.csv` / `style_profile.json`（スタイル更新の材料）
-
----
-
-### 初回（フェーズ4の起動）
 1) Notionの日記DBから、対象期間の日記を抽出（ツール）
 ```bash
 python -m diary_summary --start 2026-01-01 --end 2026-01-31 --out ./out_diaries
@@ -236,7 +190,9 @@ python -m diary_summary --start 2026-01-01 --end 2026-01-31 --out ./out_diaries
 - 添付：`./out_diaries` の生成物（期間の日記まとめmd）
 - 参照：Project の情報源（上記 final 3ファイル）
 
-#### ChatGPTプロンプト例（フェーズ4：初回/通常）
+### ChatGPTプロンプト例
+
+#### 毎回共通
 ```text
 目的：添付の日記（指定期間）からnote記事ドラフト（Markdown）を作成してください。
 
@@ -250,28 +206,6 @@ python -m diary_summary --start 2026-01-01 --end 2026-01-31 --out ./out_diaries
 出力：記事本文（Markdown）＋制作メモのみ。余計な解説は不要。
 ```
 
----
-
-### 更新時（毎回のルーチン）
-1) 記事化したい期間を決める（手動）
-
-2) `diary_summary` で日記を抽出（ツール）
-```bash
-python -m diary_summary --start YYYY-MM-DD --end YYYY-MM-DD --out ./out_diaries
-```
-
-3) ChatGPTに日記Markdownを添付してドラフト生成（手動）
-
-4) 必要に応じて、同じチャットで追記・修正依頼（手動）
+3) 必要に応じて、同じチャットで追記・修正依頼（手動）
 - 例：「この段落を短く」「見出しを増やす」「エピソード順を入れ替える」など
-
-
-## (Deferred) Phase 3: Retrieval / RAG (後回し)
-
-Phase 3 は、過去記事をチャンク化して検索（BM25/ベクトル）し、Phase 4 のドラフト生成時に **似た過去記事の“型”や“論点”を自動参照**するための工程です。  
-現時点では **運用コストに対する効果が読めるまで後回し**にし、Phase 4 は下記の運用で進めます。
-
-- 参照（過去記事）は基本「手動」：必要なら `all_articles.md` をChatGPTに添付して強める
-- 本格的な自動検索（RAG）は、必要性が出たタイミングで導入する
-
 
