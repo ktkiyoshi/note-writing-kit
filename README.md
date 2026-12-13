@@ -1,10 +1,12 @@
-# notion-toolbox
+# note-writing-kit
 
-Notionのデータベースを対象にしたローカルCLIツール集 + Claude Code Skills。
+Notionの日記から、過去記事の文体に沿ったnote記事の下書きを作るためのツール一式（ローカルCLI + Claude Code Skills）。日記と過去記事はNotionから取得します。
 
 ## Skills 概要
 
-`.claude/commands/` 配下に定義。このプロジェクトディレクトリで起動した Claude Code セッションで使用可能。
+`.claude/skills/<スキル名>/SKILL.md` に定義しています。このリポジトリで起動した Claude Code なら、起動直後から `/draft-note` などで使えます。
+
+上の階層（例: `/Users/kodamat/Claude`）で起動した場合、起動直後の `/` の候補には出てきません。Claude がこのリポジトリのファイルを読んだり編集したりした時点で読み込まれ、`projects/note-writing-kit:draft-note` のような場所付きの名前で使えるようになります（例: 「note-writing-kit で11月のドラフトを作って」と頼む）。
 
 | Skill | 説明 |
 |-------|------|
@@ -23,6 +25,8 @@ Notionのデータベースを対象にしたローカルCLIツール集 + Claud
 ```bash
 pip install requests
 ```
+
+Python 3.10 以上が必要です（macOS 標準の 3.9 では動きません）。pyenv の Python が Homebrew の OpenSSL を参照している場合、`brew upgrade` などで `openssl@3` が消えると `SSL module is not available` で Notion に接続できなくなります。そのときは `brew install openssl@3` で戻せます。
 
 `.env` を作成して環境変数を設定:
 
