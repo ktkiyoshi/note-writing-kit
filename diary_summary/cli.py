@@ -122,7 +122,7 @@ def main() -> None:
         daily_summaries,
         tag_list,
     )
-    path = write_summary_file(Path(args.out), args.start, args.end, content)
+    path = write_summary_file(Path(args.out), args.start, args.end, content, tag_list)
     print(f"Wrote {path}")
 
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from .models import DailySummary, OverallSummary, TagSummary
@@ -33,9 +34,32 @@ def format_summary(
     return "\n".join(lines).rstrip() + "\n"
 
 
-def write_summary_file(output_dir: Path, start_date: str, end_date: str, content: str) -> Path:
+_UNSAFE_FILENAME_CHARS = re.compile(r'[\s/\\:*?"<>|]+')
+
+
+def tag_suffix(selected_tags: list[str]) -> str:
+    """Filename suffix for a tag filter: "all" without tags, else tags joined by "-".
+
+    Tags keep the order given (duplicates dropped), so "育児,旅行" -> "育児-旅行".
+    """
+    unique_tags = list(dict.fromkeys(tag for tag in selected_tags if tag))
+    if not unique_tags:
+        return "all"
+    return "-".join(_UNSAFE_FILENAME_CHARS.sub("_", tag) for tag in unique_tags)
+
+
+def summary_filename(start_date: str, end_date: str, selected_tags: list[str]) -> str:
+    return f"summary_{start_date}_to_{end_date}_{tag_suffix(selected_tags)}.md"
+
+
+def write_summary_file(
+    output_dir: Path,
+    start_date: str,
+    end_date: str,
+    content: str,
+    selected_tags: list[str],
+) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
-    filename = f"summary_{start_date}_to_{end_date}.md"
-    path = output_dir / filename
+    path = output_dir / summary_filename(start_date, end_date, selected_tags)
     path.write_text(content, encoding="utf-8")
     return path

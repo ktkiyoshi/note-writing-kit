@@ -106,9 +106,11 @@ out_articles/styles/
 **成果物:**
 
 ```
-out_diaries/   summary_{start}_to_{end}.md   日記の生テキスト（中間ファイル）
-out_drafts/    draft_{start}_to_{end}.md     ドラフト本文＋制作メモ
+out_diaries/   summary_{start}_to_{end}_{suffix}.md   日記の生テキスト（中間ファイル）
+out_drafts/    draft_{start}_to_{end}_{suffix}.md     ドラフト本文＋制作メモ
 ```
+
+`{suffix}` は取得条件です。`--tags` なしなら `all`、ありなら指定順にタグを `-` でつないだもの（例: `育児-旅行`）になります。条件が違えば別のファイルになるので、上書きされません。
 
 ---
 
@@ -136,7 +138,7 @@ python -m diary_summary --start 2026-01-01 --end 2026-01-31 --tags 仕事,旅行
 | `--tags` | タグ絞り込み（カンマ区切り、OR） |
 | `--out` | 出力ディレクトリ（省略時 `./out_diaries`） |
 
-出力: `out_diaries/summary_YYYY-MM-DD_to_YYYY-MM-DD.md`
+出力: `out_diaries/summary_YYYY-MM-DD_to_YYYY-MM-DD_{all|タグ1-タグ2}.md`
 
 ### article_corpus
 
