@@ -17,4 +17,3 @@ Notion の日記DB・note記事DBを取得し、note記事のドラフトを作�
 
 ## テスト
 - `python -m pytest -q`
-- `tests/test_empty_output.py` は `format_summary` の引数変更に追従しておらず、以前から失敗している
